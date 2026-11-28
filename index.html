@@ -1,82 +1,59 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Neon Tic Tac Toe</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cyber Tic-Tac-Toe</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Floating glow shapes that drift behind the game -->
-  <div class="backdrop" aria-hidden="true">
-    <span class="blob blob-one"></span>
-    <span class="blob blob-two"></span>
-    <span class="blob blob-three"></span>
-  </div>
+  <canvas id="confetti-canvas"></canvas>
 
-  <canvas id="confetti" aria-hidden="true"></canvas>
-
-  <main class="game">
-    <header class="game-header">
-      <h1 class="title">
-        <span class="title-x">Tic</span>
-        <span class="title-o">Tac</span>
-        <span class="title-toe">Toe</span>
-      </h1>
-      <button id="sound-toggle" class="icon-button" type="button" aria-pressed="true" aria-label="Sound on">
-        <span aria-hidden="true">🔊</span>
-      </button>
+  <main class="game-container">
+    <header class="header">
+      <h1 class="title">TIC <span>TAC</span> TOE</h1>
+      <div class="turn-indicator" id="turn-indicator">
+        <span class="turn-dot"></span>
+        <span id="turn-text">Player X's Turn</span>
+      </div>
     </header>
 
-    <section class="controls" aria-label="Game settings">
-      <div class="segmented" role="radiogroup" aria-label="Opponent">
-        <button type="button" class="segment is-active" data-mode="bot" role="radio" aria-checked="true">vs Bot</button>
-        <button type="button" class="segment" data-mode="friend" role="radio" aria-checked="false">vs Friend</button>
+    <section class="scoreboard">
+      <div class="score-card player-x">
+        <span class="label">PLAYER X</span>
+        <span class="score" id="score-x">0</span>
       </div>
-      <div class="segmented" id="difficulty-group" role="radiogroup" aria-label="Bot difficulty">
-        <button type="button" class="segment" data-level="easy" role="radio" aria-checked="false">Easy</button>
-        <button type="button" class="segment is-active" data-level="smart" role="radio" aria-checked="true">Smart</button>
-        <button type="button" class="segment" data-level="genius" role="radio" aria-checked="false">Genius</button>
+      <div class="score-card ties">
+        <span class="label">TIES</span>
+        <span class="score" id="score-ties">0</span>
       </div>
-    </section>
-
-    <section class="scoreboard" aria-label="Score">
-      <div class="score score-x" id="score-card-x">
-        <span class="score-label" id="label-x">You (X)</span>
-        <span class="score-value" id="score-x">0</span>
-      </div>
-      <div class="score score-draw">
-        <span class="score-label">Draws</span>
-        <span class="score-value" id="score-draw">0</span>
-      </div>
-      <div class="score score-o" id="score-card-o">
-        <span class="score-label" id="label-o">Bot (O)</span>
-        <span class="score-value" id="score-o">0</span>
+      <div class="score-card player-o">
+        <span class="label">PLAYER O</span>
+        <span class="score" id="score-o">0</span>
       </div>
     </section>
 
-    <p id="status" class="status" role="status" aria-live="polite">Your move, X</p>
+    <section class="board" id="board">
+      <button class="cell" data-index="0" aria-label="Cell 0"></button>
+      <button class="cell" data-index="1" aria-label="Cell 1"></button>
+      <button class="cell" data-index="2" aria-label="Cell 2"></button>
+      <button class="cell" data-index="3" aria-label="Cell 3"></button>
+      <button class="cell" data-index="4" aria-label="Cell 4"></button>
+      <button class="cell" data-index="5" aria-label="Cell 5"></button>
+      <button class="cell" data-index="6" aria-label="Cell 6"></button>
+      <button class="cell" data-index="7" aria-label="Cell 7"></button>
+      <button class="cell" data-index="8" aria-label="Cell 8"></button>
+    </section>
 
-    <div class="board-wrap">
-      <div id="board" class="board" role="grid" aria-label="Tic tac toe board">
-        <!-- code.js fills in the 9 cells -->
-      </div>
-      <svg id="win-line" class="win-line" viewBox="0 0 300 300" aria-hidden="true">
-        <line x1="0" y1="0" x2="0" y2="0"></line>
-      </svg>
-    </div>
-
-    <div class="actions">
-      <button id="new-round" class="button button-primary" type="button">New Round</button>
-      <button id="reset-scores" class="button button-ghost" type="button">Reset Scores</button>
-    </div>
-
-    <p class="hint">Tip: use arrow keys + Enter to play with the keyboard.</p>
+    <footer class="controls">
+      <button id="reset-btn" class="btn btn-primary">Restart Round</button>
+      <button id="sound-btn" class="btn btn-secondary">🔊 Sound: ON</button>
+    </footer>
   </main>
 
-  <script src="code.js" defer></script>
+  <script src="code.js"></script>
 </body>
 </html>
