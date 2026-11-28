@@ -1,0 +1,369 @@
+/* ---------- Colors and sizes used everywhere ---------- */
+:root {
+  --bg-deep: #0b0a1f;
+  --bg-mid: #17133a;
+  --glass: rgba(255, 255, 255, 0.06);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --text: #f4f2ff;
+  --text-dim: #a9a4d4;
+  --x-color: #ff4fa3;
+  --x-glow: rgba(255, 79, 163, 0.55);
+  --o-color: #3ee8ff;
+  --o-glow: rgba(62, 232, 255, 0.55);
+  --gold: #ffd166;
+  --radius: 20px;
+  --board-size: min(84vw, 360px);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 12px;
+  font-family: "Outfit", system-ui, sans-serif;
+  color: var(--text);
+  background: radial-gradient(circle at 20% 10%, var(--bg-mid), var(--bg-deep) 70%);
+  overflow-x: hidden;
+}
+
+/* ---------- Drifting background glow ---------- */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: -1;
+}
+
+.blob {
+  position: absolute;
+  width: 45vmax;
+  height: 45vmax;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.35;
+  animation: drift 18s ease-in-out infinite alternate;
+}
+
+.blob-one { background: var(--x-color); top: -15vmax; left: -10vmax; }
+.blob-two { background: var(--o-color); bottom: -20vmax; right: -10vmax; animation-delay: -6s; }
+.blob-three { background: #7b5cff; top: 30%; left: 40%; width: 30vmax; height: 30vmax; animation-delay: -12s; }
+
+@keyframes drift {
+  to { transform: translate(6vmax, 4vmax) scale(1.15); }
+}
+
+#confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* ---------- Main card ---------- */
+.game {
+  width: 100%;
+  max-width: 440px;
+  padding: 28px 22px;
+  border-radius: 28px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.game-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.title {
+  font-size: clamp(1.8rem, 8vw, 2.4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  display: flex;
+  gap: 8px;
+}
+
+.title-x { color: var(--x-color); text-shadow: 0 0 18px var(--x-glow); }
+.title-o { color: var(--o-color); text-shadow: 0 0 18px var(--o-glow); }
+.title-toe { color: var(--gold); text-shadow: 0 0 18px rgba(255, 209, 102, 0.5); }
+
+.icon-button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.icon-button:hover { transform: scale(1.08); }
+
+/* ---------- Mode / difficulty switches ---------- */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.segmented {
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--glass-border);
+}
+
+.segmented.is-hidden { display: none; }
+
+.segment {
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.segment.is-active {
+  background: linear-gradient(135deg, var(--x-color), #7b5cff);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(123, 92, 255, 0.45);
+}
+
+/* ---------- Scoreboard ---------- */
+.scoreboard {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.score {
+  padding: 10px 6px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid transparent;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.score-label {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.score-value { font-size: 1.6rem; font-weight: 800; }
+.score-x .score-value { color: var(--x-color); }
+.score-o .score-value { color: var(--o-color); }
+.score-draw .score-value { color: var(--gold); }
+
+/* Highlights whoever's turn it is */
+.score-x.is-turn { border-color: var(--x-color); box-shadow: 0 0 18px var(--x-glow); }
+.score-o.is-turn { border-color: var(--o-color); box-shadow: 0 0 18px var(--o-glow); }
+
+.score-value.bump { animation: bump 0.45s ease; }
+
+@keyframes bump {
+  50% { transform: scale(1.45); }
+}
+
+.status {
+  min-height: 1.6em;
+  font-size: 1.1rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* ---------- Board ---------- */
+.board-wrap {
+  position: relative;
+  width: var(--board-size);
+  height: var(--board-size);
+}
+
+.board {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.cell {
+  position: relative;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.cell:hover:not([aria-disabled="true"]) {
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-2px);
+}
+
+.cell:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.cell[aria-disabled="true"] { cursor: default; }
+
+.cell svg {
+  position: absolute;
+  inset: 18%;
+  width: 64%;
+  height: 64%;
+  overflow: visible;
+}
+
+/* Marks "draw themselves" by animating the stroke from hidden to visible */
+.mark path,
+.mark circle {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+  stroke-dasharray: 160;
+  stroke-dashoffset: 160;
+  animation: draw 0.35s ease-out forwards;
+}
+
+.mark-x path { stroke: var(--x-color); filter: drop-shadow(0 0 8px var(--x-glow)); }
+.mark-x path:nth-child(2) { animation-delay: 0.15s; }
+.mark-o circle { stroke: var(--o-color); filter: drop-shadow(0 0 8px var(--o-glow)); stroke-dasharray: 220; stroke-dashoffset: 220; }
+
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Faint preview of your mark when hovering an empty cell */
+.board[data-turn="X"] .cell:not([aria-disabled="true"]):hover::after,
+.board[data-turn="O"] .cell:not([aria-disabled="true"]):hover::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--board-size) / 5);
+  font-weight: 800;
+  opacity: 0.18;
+}
+
+.board[data-turn="X"] .cell:not([aria-disabled="true"]):hover::after { content: "✕"; color: var(--x-color); }
+.board[data-turn="O"] .cell:not([aria-disabled="true"]):hover::after { content: "◯"; color: var(--o-color); }
+
+.cell.is-winner {
+  background: rgba(255, 209, 102, 0.12);
+  animation: pulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to { transform: scale(1.05); }
+}
+
+.board.is-draw .cell { animation: shake 0.4s ease; }
+
+@keyframes shake {
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+/* Line drawn across the three winning cells */
+.win-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.win-line line {
+  stroke: var(--gold);
+  stroke-width: 8;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 10px rgba(255, 209, 102, 0.9));
+  stroke-dasharray: 400;
+  stroke-dashoffset: 400;
+}
+
+/* Hidden until someone wins, otherwise the line's rounded tip shows as a dot */
+.win-line line { visibility: hidden; }
+.win-line.is-visible line { visibility: visible; animation: draw 0.5s ease-out forwards; }
+
+/* ---------- Buttons ---------- */
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.button {
+  font: inherit;
+  font-weight: 600;
+  padding: 12px 22px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.button:hover { transform: translateY(-2px); }
+
+.button-primary {
+  border: none;
+  color: #fff;
+  background: linear-gradient(135deg, var(--x-color), #7b5cff 55%, var(--o-color));
+  box-shadow: 0 8px 24px rgba(123, 92, 255, 0.45);
+}
+
+.button-ghost {
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid var(--glass-border);
+}
+
+button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.hint {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  text-align: center;
+}
+
+/* People who turn off motion in their device settings get a calm version */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
+}

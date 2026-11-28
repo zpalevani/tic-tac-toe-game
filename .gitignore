@@ -1,0 +1,10 @@
+# Secrets and local settings - never commit these
+.env
+.env.local
+.env.production
+.dev.vars
+
+# Editor / OS clutter
+.vscode/
+.DS_Store
+Thumbs.db
