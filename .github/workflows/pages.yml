@@ -1,0 +1,60 @@
+# Publishes BOTH games to one GitHub Pages site:
+#   /            -> a home page linking to both
+#   /claude/     -> the game on the main branch
+#   /ai-studio/  -> the game on the google-ai-studio branch
+#
+# Runs automatically on every push to main.
+# After pushing changes to google-ai-studio, run it by hand:
+#   GitHub -> Actions -> "Publish both games" -> Run workflow
+
+name: Publish both games
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Only one publish at a time; a newer one replaces an older one still running
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Get the Claude version (main)
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          path: claude
+
+      - name: Get the Google AI Studio version
+        uses: actions/checkout@v7
+        with:
+          ref: google-ai-studio
+          path: ai-studio
+
+      - name: Put both games into one site folder
+        run: |
+          mkdir -p site/claude site/ai-studio
+          cp claude/index.html claude/style.css claude/code.js site/claude/
+          cp ai-studio/index.html ai-studio/style.css ai-studio/code.js site/ai-studio/
+          cp claude/.github/pages-home.html site/index.html
+
+      - name: Package the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
