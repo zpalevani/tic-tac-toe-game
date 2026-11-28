@@ -4,6 +4,7 @@ const BOT_PLAYER = "O";
 let currentPlayer = HUMAN_PLAYER;
 let isGameActive = true;
 let isBotThinking = false;
+let botMoveTimer = null; // kept so Restart can cancel a bot move that hasn't happened yet
 let soundEnabled = true;
 
 const scores = { X: 0, O: 0, ties: 0 };
@@ -90,7 +91,7 @@ function handleCellClick(e) {
   updateTurnIndicator();
 
   // Natural reaction delay for the bot
-  setTimeout(() => {
+  botMoveTimer = setTimeout(() => {
     if (!isGameActive) return;
     botMove();
     playSound.moveO();
@@ -226,6 +227,8 @@ function updateScores() {
 }
 
 function resetGame() {
+  // Without this, a bot move still "thinking" would land on the fresh board
+  clearTimeout(botMoveTimer);
   boardState = ["", "", "", "", "", "", "", "", ""];
   isGameActive = true;
   isBotThinking = false;
