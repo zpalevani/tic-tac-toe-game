@@ -1,6 +1,9 @@
 let boardState = ["", "", "", "", "", "", "", "", ""];
-let currentPlayer = "X";
+const HUMAN_PLAYER = "X";
+const BOT_PLAYER = "O";
+let currentPlayer = HUMAN_PLAYER;
 let isGameActive = true;
+let isBotThinking = false;
 let soundEnabled = true;
 
 const scores = { X: 0, O: 0, ties: 0 };
@@ -11,14 +14,12 @@ const winningCombos = [
   [0, 4, 8], [2, 4, 6]             // Diagonals
 ];
 
-// Audio Synthesizer (Zero external dependencies)
+// Audio Synthesizer
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
 function playTone(freq, type = "sine", duration = 0.1) {
-  if (!soundEnabled || audioCtx.state === "suspended") {
-    audioCtx.resume();
-  }
   if (!soundEnabled) return;
+  if (audioCtx.state === "suspended") audioCtx.resume();
 
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
@@ -35,7 +36,6 @@ function playTone(freq, type = "sine", duration = 0.1) {
   osc.stop(audioCtx.currentTime + duration);
 }
 
-// Sound effects
 const playSound = {
   moveX: () => playTone(540, "triangle", 0.08),
   moveO: () => playTone(360, "sine", 0.08),
@@ -57,30 +57,64 @@ const scoreTies = document.getElementById("score-ties");
 const resetBtn = document.getElementById("reset-btn");
 const soundBtn = document.getElementById("sound-btn");
 
-function updateTurnIndicator() {
-  turnIndicator.textContent = `Player ${currentPlayer}'s Turn`;
-  const isX = currentPlayer === "X";
-  turnDot.style.backgroundColor = isX ? "var(--cyan)" : "var(--pink)";
-  turnDot.style.boxShadow = `0 0 10px ${isX ? "var(--cyan-glow)" : "var(--pink-glow)"}`;
+function updateTurnIndicator(statusOverride = null) {
+  if (statusOverride) {
+    turnIndicator.textContent = statusOverride;
+    return;
+  }
+  if (currentPlayer === HUMAN_PLAYER) {
+    turnIndicator.textContent = "Your Turn (X)";
+    turnDot.style.backgroundColor = "var(--cyan)";
+    turnDot.style.boxShadow = "0 0 10px var(--cyan-glow)";
+  } else {
+    turnIndicator.textContent = "AI is thinking...";
+    turnDot.style.backgroundColor = "var(--pink)";
+    turnDot.style.boxShadow = "0 0 10px var(--pink-glow)";
+  }
 }
 
 function handleCellClick(e) {
-  const cell = e.target;
-  const index = Number(cell.dataset.index);
+  const index = Number(e.target.dataset.index);
 
-  if (boardState[index] !== "" || !isGameActive) return;
+  // Prevent clicking if cell occupied, game over, or bot is making a move
+  if (boardState[index] !== "" || !isGameActive || isBotThinking) return;
 
-  boardState[index] = currentPlayer;
-  cell.textContent = currentPlayer;
-  cell.classList.add(currentPlayer.toLowerCase());
+  makeMove(index, HUMAN_PLAYER);
+  playSound.moveX();
 
-  if (currentPlayer === "X") playSound.moveX();
-  else playSound.moveO();
+  if (checkGameState()) return;
 
-  evaluateBoard();
+  // Bot Turn
+  currentPlayer = BOT_PLAYER;
+  isBotThinking = true;
+  updateTurnIndicator();
+
+  // Natural reaction delay for the bot
+  setTimeout(() => {
+    if (!isGameActive) return;
+    botMove();
+    playSound.moveO();
+    checkGameState();
+    isBotThinking = false;
+  }, 450);
 }
 
-function evaluateBoard() {
+function makeMove(index, player) {
+  boardState[index] = player;
+  const cell = cells[index];
+  cell.textContent = player;
+  cell.classList.add(player.toLowerCase());
+}
+
+// Bot decision logic (Minimax with strategic depth)
+function botMove() {
+  const bestIndex = getBestMove(boardState);
+  if (bestIndex !== null) {
+    makeMove(bestIndex, BOT_PLAYER);
+  }
+}
+
+function checkGameState() {
   let roundWon = false;
   let winningLine = null;
 
@@ -97,25 +131,92 @@ function evaluateBoard() {
     isGameActive = false;
     scores[currentPlayer]++;
     updateScores();
-    turnIndicator.textContent = `🎉 Player ${currentPlayer} Wins!`;
-    playSound.win();
-    triggerConfetti();
 
+    if (currentPlayer === HUMAN_PLAYER) {
+      updateTurnIndicator("🎉 You Win!");
+      triggerConfetti();
+    } else {
+      updateTurnIndicator("🤖 AI Bot Wins!");
+    }
+
+    playSound.win();
     winningLine.forEach(i => cells[i].classList.add("winner"));
-    return;
+    return true;
   }
 
   if (!boardState.includes("")) {
     isGameActive = false;
     scores.ties++;
     updateScores();
-    turnIndicator.textContent = "It's a Tie!";
+    updateTurnIndicator("It's a Tie!");
     playSound.tie();
-    return;
+    return true;
   }
 
-  currentPlayer = currentPlayer === "X" ? "O" : "X";
+  currentPlayer = currentPlayer === HUMAN_PLAYER ? BOT_PLAYER : HUMAN_PLAYER;
   updateTurnIndicator();
+  return false;
+}
+
+// Minimax Algorithm
+function getBestMove(board) {
+  let bestScore = -Infinity;
+  let move = null;
+
+  for (let i = 0; i < 9; i++) {
+    if (board[i] === "") {
+      board[i] = BOT_PLAYER;
+      let score = minimax(board, 0, false);
+      board[i] = "";
+      if (score > bestScore) {
+        bestScore = score;
+        move = i;
+      }
+    }
+  }
+  return move;
+}
+
+function checkWinnerForMinimax(board) {
+  for (const combo of winningCombos) {
+    const [a, b, c] = combo;
+    if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+      return board[a];
+    }
+  }
+  if (!board.includes("")) return "tie";
+  return null;
+}
+
+function minimax(board, depth, isMaximizing) {
+  const result = checkWinnerForMinimax(board);
+  if (result === BOT_PLAYER) return 10 - depth;
+  if (result === HUMAN_PLAYER) return depth - 10;
+  if (result === "tie") return 0;
+
+  if (isMaximizing) {
+    let bestScore = -Infinity;
+    for (let i = 0; i < 9; i++) {
+      if (board[i] === "") {
+        board[i] = BOT_PLAYER;
+        let score = minimax(board, depth + 1, false);
+        board[i] = "";
+        bestScore = Math.max(score, bestScore);
+      }
+    }
+    return bestScore;
+  } else {
+    let bestScore = Infinity;
+    for (let i = 0; i < 9; i++) {
+      if (board[i] === "") {
+        board[i] = HUMAN_PLAYER;
+        let score = minimax(board, depth + 1, true);
+        board[i] = "";
+        bestScore = Math.min(score, bestScore);
+      }
+    }
+    return bestScore;
+  }
 }
 
 function updateScores() {
@@ -127,7 +228,8 @@ function updateScores() {
 function resetGame() {
   boardState = ["", "", "", "", "", "", "", "", ""];
   isGameActive = true;
-  currentPlayer = "X";
+  isBotThinking = false;
+  currentPlayer = HUMAN_PLAYER;
   updateTurnIndicator();
   cells.forEach(cell => {
     cell.textContent = "";
@@ -135,7 +237,7 @@ function resetGame() {
   });
 }
 
-// Canvas Confetti Generator
+// Confetti System
 const canvas = document.getElementById("confetti-canvas");
 const ctx = canvas.getContext("2d");
 let particles = [];
@@ -148,11 +250,11 @@ window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 
 function triggerConfetti() {
-  particles = Array.from({ length: 60 }, () => ({
+  particles = Array.from({ length: 70 }, () => ({
     x: canvas.width / 2,
     y: canvas.height / 2,
-    vx: (Math.random() - 0.5) * 12,
-    vy: (Math.random() - 0.5) * 12 - 4,
+    vx: (Math.random() - 0.5) * 14,
+    vy: (Math.random() - 0.5) * 14 - 3,
     size: Math.random() * 6 + 4,
     color: Math.random() > 0.5 ? "#00f2fe" : "#fe0979",
     alpha: 1
@@ -165,7 +267,7 @@ function renderParticles() {
   particles.forEach((p, idx) => {
     p.x += p.vx;
     p.y += p.vy;
-    p.vy += 0.2; // gravity
+    p.vy += 0.25;
     p.alpha -= 0.015;
 
     ctx.fillStyle = p.color;
